@@ -393,12 +393,14 @@
     const coarse = subsample(A, 1500);
     const rough = starts.map((s) => icp(coarse, tree, s.R, s.t, 60)).sort((a, b) => a.rms - b.rms);
 
-    // Refine the distinct coarse solutions on every vertex.
+    // Refine on every vertex the distinct coarse solutions that could compete
+    // with the best one; clearly worse orientations are not worth refining.
     const distinct = [];
     for (const r of rough) {
       if (distinct.every((d) => rotationDifference(d.R, r.R) > 2)) distinct.push(r);
     }
-    const fine = distinct.slice(0, 3).map((r) => icp(A, tree, r.R, r.t, 200)).sort((a, b) => a.rms - b.rms);
+    const contenders = distinct.filter((r) => r.rms <= 3 * rough[0].rms + 0.02 * scale);
+    const fine = contenders.slice(0, 3).map((r) => icp(A, tree, r.R, r.t, 200)).sort((a, b) => a.rms - b.rms);
     // A near-symmetric bracket can fit equally well in more than one
     // orientation. Placement errors are small, so prefer the smallest rotation.
     const tolerance = 3 * fine[0].rms + 0.002 * scale;

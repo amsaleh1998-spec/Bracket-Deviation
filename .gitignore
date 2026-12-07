@@ -1,2 +1,4 @@
 node_modules/
 .DS_Store
+# Patient and manufacturer bracket files: keep them out of the repository
+case/

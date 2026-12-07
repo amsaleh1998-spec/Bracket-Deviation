@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "test": "node --test test/*.test.js",
-    "samples": "node scripts/make-samples.js"
+    "case": "node scripts/build-case.js"
   },
   "license": "UNLICENSED"
 }
