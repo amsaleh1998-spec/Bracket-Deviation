@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: an instrument panel. Inputs and the numeric report on the left, the 3D overlay on the right; one column on phones. */
+/* Layout: an instrument panel. Case and import on the left, the 3D arch on the right, the results table across the full width; one column on phones. */
 :root {
   --bg: #eef1f4;
   --surface: #ffffff;
@@ -24,6 +24,10 @@
   --axis-z: #3765c4;
   --warn-ink: #8a5300;
   --warn-bg: #fbf1df;
+  --ok-ink: #2f6d43;
+  --error-ink: #b0352b;
+  --over-bg: #fbe6e3;
+  --select-bg: #e4edf6;
   --font-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
   --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -33,7 +37,8 @@
     --bg: #0f141a; --surface: #161d25; --ink: #e3e9ef; --muted: #93a2b2; --line: #2a3542;
     --accent: #8db6de; --ref: #7fa6d0; --placed: #e39c48;
     --axis-x: #ec7b70; --axis-y: #6cc487; --axis-z: #84a5f2;
-    --warn-ink: #f0c178; --warn-bg: #2b2213;
+    --warn-ink: #f0c178; --warn-bg: #2b2213; --ok-ink: #7fcf98; --error-ink: #f08a80;
+    --over-bg: #3a1f1c; --select-bg: #1f2d3c;
     color-scheme: dark;
   }
 }
@@ -41,7 +46,8 @@
   --bg: #0f141a; --surface: #161d25; --ink: #e3e9ef; --muted: #93a2b2; --line: #2a3542;
   --accent: #8db6de; --ref: #7fa6d0; --placed: #e39c48;
   --axis-x: #ec7b70; --axis-y: #6cc487; --axis-z: #84a5f2;
-  --warn-ink: #f0c178; --warn-bg: #2b2213;
+  --warn-ink: #f0c178; --warn-bg: #2b2213; --ok-ink: #7fcf98; --error-ink: #f08a80;
+  --over-bg: #3a1f1c; --select-bg: #1f2d3c;
   color-scheme: dark;
 }
 
@@ -56,186 +62,158 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-block: 24px 40px;
 }
-.page { max-width: 1240px; margin: 0 auto; display: grid; gap: 20px; }
+.page { max-width: 1320px; margin: 0 auto; display: grid; gap: 20px; }
 
 header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; }
-h1 {
-  font: 600 1.9rem/1.1 var(--font-display);
-  letter-spacing: 0.01em;
-  margin: 0;
-  text-wrap: balance;
-}
-header p { margin: 0; color: var(--muted); max-width: 62ch; }
+h1 { font: 600 1.9rem/1.1 var(--font-display); letter-spacing: 0.01em; margin: 0; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); max-width: 66ch; }
 h2 {
   font: 600 0.8rem/1.2 var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--muted);
-  margin: 0;
+  text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); margin: 0;
 }
 
 .columns { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; align-items: start; }
-@media (max-width: 880px) { .columns { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .columns { grid-template-columns: minmax(0, 1fr); } }
 .stack { display: grid; gap: 20px; min-width: 0; }
 
 .panel {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 18px;
-  display: grid;
-  gap: 14px;
-  min-width: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 18px; display: grid; gap: 14px; min-width: 0;
 }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.note { font-size: 0.85rem; color: var(--muted); margin: 0; }
 
-/* File slots */
-.slots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-@media (max-width: 460px) { .slots { grid-template-columns: 1fr; } }
-.slot {
-  position: relative;
-  border: 1.5px dashed var(--line);
-  border-radius: 6px;
-  padding: 12px 14px;
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-  cursor: pointer;
+/* Case */
+.case-summary { font-weight: 600; margin: 0; }
+details.case-files > summary { cursor: pointer; color: var(--accent); font-size: 0.85rem; font-weight: 500; }
+details.case-files[open] > summary { margin-bottom: 10px; }
+.case-list {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 2px;
+  font: 0.8rem/1.5 var(--font-data); max-height: 220px; overflow-y: auto;
+}
+.case-list li { display: grid; grid-template-columns: 2.4em 1fr; gap: 8px; }
+.case-list .tooth { font-weight: 500; }
+.case-list .files { color: var(--muted); overflow-wrap: anywhere; }
+.case-saved { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; margin-top: 10px; }
+.case-saved .note { margin: 0; flex: 1 1 16em; }
+button.link { border: 0; padding: 4px 0; font-size: 0.82rem; text-decoration: underline; text-underline-offset: 2px; }
+button.link:hover { background: transparent; color: var(--ink); }
+
+/* Drop zones */
+.drop {
+  position: relative; border: 1.5px dashed var(--line); border-radius: 6px;
+  padding: 16px; display: grid; gap: 4px; cursor: pointer; min-width: 0;
   transition: border-color 0.15s, background-color 0.15s;
 }
-.slot:hover, .slot.dragging { border-color: var(--accent); }
-.slot:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-.slot.loaded { border-style: solid; }
-.slot input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
-.slot-label { display: flex; align-items: center; gap: 8px; font: 600 0.95rem/1.3 var(--font-display); letter-spacing: 0.02em; }
-.swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.drop:hover, .drop.dragging { border-color: var(--accent); }
+.drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.drop.disabled { opacity: 0.5; }
+.drop input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.drop-title { display: flex; align-items: center; gap: 8px; font: 600 1.05rem/1.3 var(--font-display); letter-spacing: 0.02em; }
+.drop.small { padding: 10px 12px; }
+.drop.small .drop-title { font-size: 0.9rem; }
+.drop-meta { font-size: 0.82rem; color: var(--muted); }
+.swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; display: inline-block; }
 .swatch.ref { background: var(--ref); }
 .swatch.placed { background: var(--placed); }
-.slot-name { font: 500 0.88rem/1.4 var(--font-data); overflow-wrap: anywhere; }
-.slot-meta { font-size: 0.8rem; color: var(--muted); }
-.slot-error { font-size: 0.8rem; color: var(--axis-x); }
-.slot.wide { grid-column: 1 / -1; }
-.slot-label .optional { font: 400 0.8rem var(--font-body); color: var(--muted); letter-spacing: 0; }
-.slot-clear {
-  position: relative; z-index: 1; justify-self: start; margin-top: 6px;
-  padding: 4px 10px; font-size: 0.78rem;
-}
-.swatch.model { background: transparent; border: 1.5px solid var(--muted); }
 
-.note {
-  font-size: 0.85rem;
-  color: var(--muted);
-  margin: 0;
-}
-.note strong { color: var(--ink); font-weight: 600; }
+.status { font-size: 0.85rem; margin: 0; color: var(--accent); }
+.status[data-kind="error"] { color: var(--error-ink); }
+.status[data-kind="warning"] { color: var(--warn-ink); }
+.status[data-kind="ok"] { color: var(--ok-ink); }
 
-/* Reference point */
+/* Options */
 fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
 legend { padding: 0; margin-bottom: 8px; }
 .options { display: flex; flex-wrap: wrap; gap: 6px; }
 .options label {
   display: inline-flex; align-items: center; gap: 6px;
-  border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px;
-  font-size: 0.85rem; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; font-size: 0.85rem; cursor: pointer;
 }
 .options label:has(input:checked) { border-color: var(--accent); color: var(--accent); }
-.options label:has(input:disabled) { opacity: 0.45; cursor: default; }
 .options input { accent-color: var(--accent); margin: 0; }
-.xyz-head { font-size: 0.75rem; color: var(--muted); grid-column: 1 / -1; }
-.xyz { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.xyz label { display: grid; gap: 2px; font-size: 0.75rem; color: var(--muted); }
-.xyz input {
-  font: 0.9rem var(--font-data); color: var(--ink); background: var(--bg);
-  border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; width: 100%;
+.limits { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 0.85rem; }
+.limits label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.limits input {
+  width: 5.5em; font: 0.85rem var(--font-data); color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px;
 }
-.xyz input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.limits input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-/* Report */
-.report-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.report-hint { font-size: 0.85rem; color: var(--muted); display: none; }
-.report.empty .report-hint { display: block; }
-.readouts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-@media (max-width: 460px) { .readouts { grid-template-columns: 1fr; } }
-.readout { display: grid; gap: 6px; min-width: 0; }
-.readout h3 { font: 600 0.95rem/1.2 var(--font-display); margin: 0; letter-spacing: 0.02em; }
-.readout h3 span { color: var(--muted); font-weight: 500; }
-.readout dl { margin: 0; display: grid; grid-template-columns: auto 1fr; border-top: 1px solid var(--line); }
-.readout dt, .readout dd { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--line); }
-.readout dt { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); }
-.readout dd {
-  text-align: right;
-  font: 500 1.35rem/1.2 var(--font-data);
-  font-variant-numeric: tabular-nums;
-}
-.readout dt.total, .readout dd.total { border-bottom: 0; }
-.readout dd.total { font-size: 1.05rem; color: var(--muted); }
-.axis-tag {
-  display: inline-grid; place-items: center; width: 22px; height: 18px; border-radius: 3px;
-  font: 600 0.72rem/1 var(--font-data); color: var(--surface);
-}
-.axis-tag.x { background: var(--axis-x); }
-.axis-tag.y { background: var(--axis-y); }
-.axis-tag.z { background: var(--axis-z); }
-.report.empty dd { color: var(--line); }
-
-.fit { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 0.85rem; margin: 0; }
-.fit dt { color: var(--muted); }
-.fit-row { display: contents; }
-.fit dd { margin: 0; font-family: var(--font-data); font-size: 0.82rem; overflow-wrap: anywhere; min-width: 0; }
-
-.warnings { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.warnings:empty { display: none; }
-.warnings li {
-  background: var(--warn-bg); color: var(--warn-ink);
-  border-radius: 4px; padding: 8px 12px; font-size: 0.85rem;
-}
-
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* Buttons */
 button {
-  font: 500 0.85rem/1 var(--font-body);
-  color: var(--accent); background: transparent;
-  border: 1px solid var(--accent); border-radius: 4px;
-  padding: 8px 14px; cursor: pointer;
+  font: 500 0.85rem/1 var(--font-body); color: var(--accent); background: transparent;
+  border: 1px solid var(--accent); border-radius: 4px; padding: 8px 14px; cursor: pointer;
 }
 button:hover { background: var(--bg); }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 button:disabled { opacity: 0.4; cursor: default; }
-.copy-status { font-size: 0.8rem; color: var(--muted); }
-#copy-fallback { width: 100%; min-height: 70px; font: 0.75rem var(--font-data); background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; }
+button.primary { background: var(--accent); color: var(--surface); }
+button.primary:hover:not(:disabled) { filter: brightness(1.1); background: var(--accent); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-details { font-size: 0.85rem; }
-details > summary { cursor: pointer; color: var(--accent); font-weight: 500; }
-details[open] > summary { margin-bottom: 10px; }
-details p { margin: 0 0 8px; color: var(--muted); max-width: 70ch; }
-details p strong { color: var(--ink); font-weight: 600; }
-pre {
-  margin: 0; padding: 10px 12px; background: var(--bg); border-radius: 4px;
-  font: 0.78rem/1.5 var(--font-data); overflow-x: auto;
+/* Results table */
+.table-wrap { overflow-x: auto; margin: 0 -18px; padding: 0 18px; }
+table { border-collapse: collapse; width: 100%; min-width: 860px; font-size: 0.85rem; }
+thead th {
+  text-align: right; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line);
+  vertical-align: bottom; white-space: nowrap;
 }
+thead th:first-child, thead th:nth-child(2) { text-align: left; }
+thead th .unit { color: var(--muted); font-weight: 400; }
+thead th .sign { display: block; font: 400 0.72rem/1.35 var(--font-body); color: var(--muted); white-space: normal; }
+thead tr.group th { border-bottom: 0; padding-bottom: 0; font: 600 0.72rem/1.2 var(--font-display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); text-align: center; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--bg); }
+tbody tr.selected { background: var(--select-bg); }
+tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+tbody th, tbody td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+tbody th.tooth { text-align: left; font: 600 0.9rem var(--font-data); }
+td.part { font-family: var(--font-data); color: var(--muted); }
+td.num { text-align: right; font: 0.9rem var(--font-data); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.num.muted { color: var(--muted); }
+td.num.over { background: var(--over-bg); color: var(--error-ink); font-weight: 500; }
+td.state { text-align: right; font-size: 0.78rem; font-weight: 600; }
+td.state.ok { color: var(--ok-ink); }
+td.state.warn { color: var(--warn-ink); }
+td.empty-row { color: var(--muted); font-style: italic; }
+td.empty-row.error { color: var(--error-ink); font-style: normal; }
+tfoot th, tfoot td { padding: 5px 8px; }
+tfoot tr:first-child th, tfoot tr:first-child td { border-top: 2px solid var(--line); }
+tfoot th.stat { text-align: left; font-weight: 500; color: var(--muted); }
+
+/* Detail of the selected tooth */
+.detail { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.detail h3 { margin: 0; font: 600 1rem/1.2 var(--font-display); letter-spacing: 0.02em; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 0; font-size: 0.82rem; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-family: var(--font-data); font-size: 0.78rem; overflow-wrap: anywhere; min-width: 0; }
+.warnings { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.warnings:empty { display: none; }
+.warnings li { background: var(--warn-bg); color: var(--warn-ink); border-radius: 4px; padding: 7px 10px; font-size: 0.82rem; }
 
 /* Viewer */
-.viewer-panel { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); }
-@media (max-width: 880px) { .viewer-panel { position: static; } }
 .viewer {
-  position: relative;
-  width: 100%;
-  max-width: 100%;
-  aspect-ratio: 4 / 3.4;
-  border-radius: 4px;
-  background: radial-gradient(circle at 50% 40%, var(--surface), var(--bg));
-  overflow: hidden;
-  touch-action: none;
+  position: relative; width: 100%; max-width: 100%; aspect-ratio: 4 / 3; border-radius: 4px;
+  background: radial-gradient(circle at 50% 40%, var(--surface), var(--bg)); overflow: hidden; touch-action: none;
 }
 .viewer canvas { display: block; width: 100%; height: 100%; }
-.viewer-offline {
-  position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
-  padding: 24px; color: var(--muted); font-size: 0.9rem;
-}
+.viewer-offline { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); font-size: 0.9rem; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 0.82rem; }
 .legend label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .legend input { accent-color: var(--accent); margin: 0; }
-.fit-swatch { width: 12px; height: 0; border-top: 1.5px solid var(--ink); }
-.legend .hint { color: var(--muted); margin-left: auto; }
-.status { font-size: 0.85rem; color: var(--accent); margin: 0; }
+.axis-key { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+.axis-key i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.axis-key .m { background: var(--axis-x); }
+.axis-key .o { background: var(--axis-y); }
+.axis-key .b { background: var(--axis-z); }
+.hint { color: var(--muted); font-size: 0.8rem; }
+
+details.help { font-size: 0.85rem; }
+details.help > summary { cursor: pointer; color: var(--accent); font-weight: 500; }
+details.help[open] > summary { margin-bottom: 10px; }
+details.help p { margin: 0 0 8px; color: var(--muted); max-width: 80ch; }
+details.help p strong { color: var(--ink); font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -244,148 +222,137 @@ pre {
 <div class="page">
   <header>
     <h1>Bracket Deviation</h1>
-    <p>Compare a planned bracket with where it was actually placed. Load the same bracket twice: the reference position and the placed position.</p>
+    <p>Import the placed brackets to see how far each one is from its planned position, in the directions of Table 1: mesial, buccal, occlusal, torque, tip and rotation.</p>
   </header>
 
   <div class="columns">
     <div class="stack">
-      <section class="panel" aria-labelledby="files-title">
-        <h2 id="files-title">Brackets</h2>
-        <div class="slots">
-          <label class="slot" id="reference-zone">
-            <input type="file" id="reference-file" accept=".stl,model/stl,application/sla">
-            <span class="slot-label"><span class="swatch ref"></span>Reference (planned)</span>
-            <span class="slot-name" id="reference-name">No file loaded</span>
-            <span class="slot-meta" id="reference-meta" data-empty="Drop an STL here or choose a file">Drop an STL here or choose a file</span>
-            <span class="slot-error" id="reference-error" hidden></span>
+      <section class="panel" aria-labelledby="case-title">
+        <h2 id="case-title">Case</h2>
+        <p class="case-summary" id="case-summary">Loading…</p>
+        <details class="case-files" id="case-details">
+          <summary>Original and reference brackets</summary>
+          <ul class="case-list" id="case-list"></ul>
+          <label class="drop small" id="case-zone">
+            <input type="file" id="case-files" multiple accept=".stl,.zip">
+            <span class="drop-title" id="case-zone-title">Load the case</span>
+            <span class="drop-meta">Choose or drop the original brackets ("11 - 780-0101.stl") and the reference brackets ("780-0101r.stl"), or zip files of them.</span>
           </label>
-          <label class="slot" id="placed-zone">
-            <input type="file" id="placed-file" accept=".stl,model/stl,application/sla">
-            <span class="slot-label"><span class="swatch placed"></span>Placed</span>
-            <span class="slot-name" id="placed-name">No file loaded</span>
-            <span class="slot-meta" id="placed-meta" data-empty="Drop an STL here or choose a file">Drop an STL here or choose a file</span>
-            <span class="slot-error" id="placed-error" hidden></span>
-          </label>
-          <label class="slot wide" id="model-zone">
-            <input type="file" id="model-file" accept=".stl,model/stl,application/sla">
-            <span class="slot-label"><span class="swatch model"></span>Bracket model <span class="optional">optional · in its own coordinates</span></span>
-            <span class="slot-name" id="model-name">No file loaded</span>
-            <span class="slot-meta" id="model-meta" data-empty="The library STL of this bracket, centred on its own origin. Lets you report the deviation along the bracket's axes (torque, rotation, tip).">The library STL of this bracket, centred on its own origin. Lets you report the deviation along the bracket's axes (torque, rotation, tip).</span>
-            <span class="slot-error" id="model-error" hidden></span>
-            <button type="button" class="slot-clear" id="model-clear" hidden>Remove</button>
-          </label>
-        </div>
-        <p class="note" id="example-note"><strong>Example loaded.</strong> These are generated brackets with a known deviation of +0.21, −0.34, +0.12 mm and +3.0°, −1.5°, +4.5° (software axes, at the centroid). Switch to the bracket's axes to see the same deviation as torque, rotation and tip. Load your own STL files to replace the example.</p>
-
-        <fieldset>
-          <legend><h2>Report along</h2></legend>
-          <div class="options">
-            <label><input type="radio" name="axes" id="axes-software" value="software" checked> Planning software axes</label>
-            <label><input type="radio" name="axes" id="axes-bracket" value="bracket" disabled> Bracket axes</label>
+          <div class="case-saved">
+            <p class="note" id="case-note">The case is kept in this browser only, so it is there next time you open the app. Nothing is uploaded.</p>
+            <button type="button" class="link" id="forget-case" hidden>Forget saved case</button>
           </div>
-          <p class="note">Bracket axes need the bracket model: X mesiodistal (along the slot), Y occlusogingival, Z buccolingual, taken from the planned bracket. Rotation about them reads as torque, rotation and tip.</p>
-        </fieldset>
+        </details>
+      </section>
+
+      <section class="panel" aria-labelledby="import-title">
+        <h2 id="import-title">Placed brackets</h2>
+        <label class="drop" id="placed-zone">
+          <input type="file" id="placed-files" multiple accept=".stl,.zip">
+          <span class="drop-title"><span class="swatch placed"></span>Import all placed brackets</span>
+          <span class="drop-meta">Drop the placed STL files ("780-0101p.stl") or the zip file here, or click to choose them. Each file is matched to its tooth by the bracket's part number.</span>
+        </label>
+        <p class="status" id="status" hidden></p>
 
         <fieldset>
           <legend><h2>Measure linear deviation at</h2></legend>
           <div class="options">
-            <label><input type="radio" name="point" id="point-origin" value="origin" data-label="Bracket model origin" disabled> Bracket origin</label>
-            <label><input type="radio" name="point" id="point-centroid" value="centroid" data-label="Bracket centroid" checked> Bracket centroid</label>
-            <label><input type="radio" name="point" value="bbox" data-label="Bounding-box center"> Bounding-box center</label>
-            <label><input type="radio" name="point" value="custom" data-label="Custom point"> Custom point</label>
+            <label><input type="radio" name="point" value="origin" checked> Bracket origin</label>
+            <label><input type="radio" name="point" value="centroid"> Bracket centroid</label>
+            <label><input type="radio" name="point" value="bbox"> Bounding-box center</label>
           </div>
-          <div class="xyz" id="custom-point" hidden>
-            <span class="xyz-head" id="custom-axes">in software coordinates</span>
-            <label for="point-x">X (mm)<input id="point-x" type="number" step="0.0001" inputmode="decimal"></label>
-            <label for="point-y">Y (mm)<input id="point-y" type="number" step="0.0001" inputmode="decimal"></label>
-            <label for="point-z">Z (mm)<input id="point-z" type="number" step="0.0001" inputmode="decimal"></label>
-          </div>
-          <p class="note">The rotation is the same wherever you measure. The linear deviation depends on the point. Bracket origin is the (0, 0, 0) of the bracket model file, usually the slot or bracket center in library files.</p>
+          <p class="note">Bracket origin is the (0, 0, 0) of the original bracket file. The angles are the same wherever you measure.</p>
         </fieldset>
-      </section>
 
-      <section class="panel report" id="report" aria-labelledby="report-title">
-        <div class="report-head">
-          <h2 id="report-title">Deviation · placed relative to reference <span id="report-axes"></span></h2>
-          <span class="report-hint" id="report-hint"></span>
+        <div class="limits">
+          <span>Highlight values beyond</span>
+          <label for="limit-mm">± <input type="number" id="limit-mm" value="0.5" min="0" step="0.05" inputmode="decimal"> mm</label>
+          <label for="limit-deg">± <input type="number" id="limit-deg" value="2" min="0" step="0.5" inputmode="decimal"> °</label>
         </div>
-        <p class="status" id="status" hidden></p>
-
-        <div class="readouts">
-          <div class="readout">
-            <h3>Linear <span>mm</span></h3>
-            <dl>
-              <dt><span class="axis-tag x">X</span><span id="lab-dx">ΔX</span></dt><dd id="dx">—</dd>
-              <dt><span class="axis-tag y">Y</span><span id="lab-dy">ΔY</span></dt><dd id="dy">—</dd>
-              <dt><span class="axis-tag z">Z</span><span id="lab-dz">ΔZ</span></dt><dd id="dz">—</dd>
-              <dt class="total">3D distance</dt><dd class="total" id="d3">—</dd>
-            </dl>
-          </div>
-          <div class="readout">
-            <h3>Angular <span>degrees</span></h3>
-            <dl>
-              <dt><span class="axis-tag x">X</span><span id="lab-rx">about X</span></dt><dd id="rx">—</dd>
-              <dt><span class="axis-tag y">Y</span><span id="lab-ry">about Y</span></dt><dd id="ry">—</dd>
-              <dt><span class="axis-tag z">Z</span><span id="lab-rz">about Z</span></dt><dd id="rz">—</dd>
-              <dt class="total">Total rotation</dt><dd class="total" id="ra">—</dd>
-            </dl>
-          </div>
-        </div>
-
-        <ul class="warnings" id="warnings"></ul>
-
-        <dl class="fit">
-          <dt>Placed vs reference fit</dt><dd id="fit-rms">—</dd>
-          <div class="fit-row" id="model-fit-row" hidden><dt>Model vs reference fit</dt><dd id="model-fit"></dd></div>
-          <dt id="point-from-label">Point, reference</dt><dd id="point-from">—</dd>
-          <dt id="point-to-label">Point, placed</dt><dd id="point-to">—</dd>
-        </dl>
-
-        <div class="actions">
-          <button type="button" id="copy">Copy results for spreadsheet</button>
-          <span class="copy-status" id="copy-status" aria-live="polite"></span>
-        </div>
-        <textarea id="copy-fallback" hidden readonly aria-label="Results as tab-separated text"></textarea>
-
-        <details>
-          <summary>How the numbers are defined</summary>
-          <p><strong>Linear.</strong> ΔX, ΔY, ΔZ are the placed position minus the reference position of the chosen point, in the coordinate system of your planning software (assumed to be millimetres).</p>
-          <p><strong>Angular.</strong> The rotation from the reference to the placed bracket is split into rotations about the fixed X axis, then Y, then Z (R = Rz·Ry·Rx). Positive angles follow the right-hand rule: counter-clockwise when looking from the positive end of the axis toward the origin. Total rotation is the single angle about the axis below.</p>
-          <p><strong>Bracket axes.</strong> The bracket model is fitted onto the planned bracket, which gives the planned bracket's own X (mesiodistal, along the slot), Y (occlusogingival) and Z (buccolingual) axes. The deviation is then expressed along those axes, so rotation about X is torque, about Y is rotation, and about Z is tip, on every tooth. Which direction counts as positive (mesial or distal, crown labial or lingual) depends on the bracket file's axis directions and on the side of the arch.</p>
-          <p><strong>Software axes.</strong> Without the bracket model the deviation is given along the planning software's X, Y, Z. These follow the arch, not the tooth.</p>
-          <p><strong>Matching.</strong> If both STLs list the same triangles in the same order, the transform is solved directly from matching vertices (exact when the export is exact). Otherwise the surfaces are matched with ICP (iterative closest point), which stays reliable as long as both files are the same bracket model.</p>
-          <dl class="fit">
-            <dt>Rotation axis</dt><dd id="axis">—</dd>
-          </dl>
-          <p>Transform (placed = R · reference + t):</p>
-          <pre id="matrix"></pre>
-        </details>
       </section>
     </div>
 
-    <section class="panel viewer-panel" aria-labelledby="viewer-title">
-      <div class="report-head">
-        <h2 id="viewer-title">Overlay</h2>
-        <button type="button" id="reframe">Fit to view</button>
+    <section class="panel" aria-labelledby="viewer-title">
+      <div class="panel-head">
+        <h2 id="viewer-title">Arch</h2>
+        <div class="actions">
+          <button type="button" id="view-arch">Whole arch</button>
+          <button type="button" id="view-tooth">Selected tooth</button>
+        </div>
       </div>
       <div class="viewer" id="viewer">
-        <div class="viewer-offline" id="viewer-offline" hidden>The 3D view needs an internet connection to load. The deviation numbers work offline.</div>
+        <div class="viewer-offline" id="viewer-offline" hidden>The 3D view needs an internet connection to load. The deviation numbers work without it.</div>
       </div>
       <div class="legend">
         <label><input type="checkbox" id="show-reference" checked><span class="swatch ref"></span>Reference</label>
         <label><input type="checkbox" id="show-placed" checked><span class="swatch placed"></span>Placed</label>
-        <label><input type="checkbox" id="show-fit"><span class="fit-swatch"></span>Reference moved by the fit</label>
-        <span class="hint">Drag to orbit · scroll to zoom · right-drag to pan</span>
+        <span class="axis-key"><i class="m"></i>mesial</span>
+        <span class="axis-key"><i class="o"></i>occlusal</span>
+        <span class="axis-key"><i class="b"></i>buccal</span>
+      </div>
+      <p class="hint">Click a bracket or a table row to select it. Drag to orbit, scroll to zoom, right-drag to pan.</p>
+
+      <div class="detail" id="detail" hidden>
+        <h3 id="detail-title"></h3>
+        <dl class="facts" id="detail-facts"></dl>
+        <ul class="warnings" id="detail-warnings"></ul>
       </div>
     </section>
   </div>
+
+  <section class="panel" aria-labelledby="results-title">
+    <div class="panel-head">
+      <div>
+        <h2 id="results-title">Deviation · placed relative to reference</h2>
+        <p class="note" id="results-count"></p>
+      </div>
+      <button type="button" class="primary" id="download" disabled>Download Excel sheet</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr class="group">
+            <th colspan="2"></th>
+            <th colspan="3">Linear · mm</th>
+            <th colspan="3">Angular · degrees</th>
+            <th colspan="3"></th>
+          </tr>
+          <tr>
+            <th scope="col">Tooth</th>
+            <th scope="col">Bracket</th>
+            <th scope="col">Mesiodistal<span class="sign">+ mesial / − distal</span></th>
+            <th scope="col">Buccolingual<span class="sign">+ buccal / − lingual</span></th>
+            <th scope="col">Occlusogingival<span class="sign">+ occlusal / − gingival</span></th>
+            <th scope="col">Torque<span class="sign">+ buccal crown / − lingual crown</span></th>
+            <th scope="col">Tip<span class="sign">+ mesial crown / − distal crown</span></th>
+            <th scope="col">Rotation<span class="sign">+ mesial-in / − mesial-out</span></th>
+            <th scope="col">3D <span class="unit">mm</span></th>
+            <th scope="col">Total <span class="unit">°</span></th>
+            <th scope="col">Fit</th>
+          </tr>
+        </thead>
+        <tbody id="results-body"></tbody>
+        <tfoot id="results-foot"></tfoot>
+      </table>
+    </div>
+
+    <details class="help">
+      <summary>How the numbers are defined</summary>
+      <p><strong>Directions.</strong> Each value is the placed bracket relative to its reference (planned) position, along the planned bracket's own axes, with the signs of Table 1 (Angle Orthodontist 2022;92(3)). Mesial is toward the neighbouring tooth nearer the midline. Buccal is the side away from the bracket pad. Occlusal follows from those two and the tooth's quadrant, so the signs are right on both sides of the arch.</p>
+      <p><strong>Angles.</strong> Torque is rotation about the mesiodistal axis, positive when the bracket's occlusal edge moves buccally. Tip is rotation about the buccolingual axis, positive when the occlusal edge moves mesially. Rotation is about the occlusogingival axis, positive when the mesial side moves lingually (mesial-in). Total is the single equivalent rotation angle.</p>
+      <p><strong>Matching.</strong> Each placed bracket is matched to its reference surface (iterative closest point, or directly when the files list the same triangles in the same order). The original library bracket gives the reference bracket's axes and origin. The fit error in the detail panel shows how closely the two meshes matched; it should be a few thousandths of a millimetre or less.</p>
+      <p><strong>Summary rows.</strong> Mean and SD use the signed values; mean absolute and max absolute ignore the sign. Values beyond the highlight limits are shaded in the table only.</p>
+    </details>
+  </section>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="src/registration.js"></script>
 <script src="src/stl.js"></script>
-<script src="src/sample.js"></script>
+<script src="src/case.js"></script>
 <script src="src/viewer.js"></script>
 <script src="src/app.js"></script>
 </body>
